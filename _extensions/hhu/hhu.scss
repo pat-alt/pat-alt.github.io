@@ -1,0 +1,289 @@
+/*-- scss:defaults --*/
+
+// =============================================================================
+// HHU Revealjs theme — Heinrich Heine Universität Düsseldorf
+//
+// A clean, understated reveal.js theme built on the HHU brand blue #006AB3
+// (2019 corporate design). Light surfaces, dark text, brand-blue headings,
+// links and accents, and a deep-navy title slide.
+//
+// All variables below use `!default`, so a user theme file (listed BEFORE
+// this one in the `theme:` chain) overrides them. Custom `$hhu-*` tokens
+// are provided for convenience; the standard Quarto/reveal.js variables
+// (e.g. $body-bg, $body-color, $link-color, $presentation-heading-color)
+// are set to inline hex literals so the theme compiles cleanly in Quarto's
+// defaults cascade.
+// =============================================================================
+
+// ---- HHU brand tokens ------------------------------------------------------
+$hhu-blue:        #006AB3 !default; // HHU brand blue (primary)
+$hhu-blue-dark:   #00558F !default; // deeper blue for hovers / emphasis
+$hhu-navy:        #0A2440 !default; // deep navy (title slide background)
+$hhu-ink:         #1C2B36 !default; // near-black slate for body text
+$hhu-muted:       #5A6B78 !default; // muted grey-blue for secondary text
+$hhu-surface:     #FFFFFF !default; // slide surface
+$hhu-surface-alt: #F0F6FB !default; // light blue tint (code, callouts)
+$hhu-border:      #D7E3EC !default; // light blue-grey border
+
+// ---- Standard Quarto / reveal.js theme variables ---------------------------
+$body-bg:                      #FFFFFF !default;
+$body-color:                   #1C2B36 !default;
+$link-color:                   #006AB3 !default;
+$link-color-hover:             #00558F !default;
+
+$presentation-heading-color:        #006AB3 !default;
+$presentation-heading-font:         "Source Sans 3", "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif !default;
+$presentation-heading-font-weight:  700 !default;
+$presentation-heading-line-height:  1.15 !default;
+$presentation-heading-letter-spacing: -0.01em !default;
+$presentation-heading-text-transform: none !default;
+
+$presentation-font-size:       1.0em !default;
+$presentation-line-height:     1.5 !default;
+
+$font-family-sans-serif:       "Source Sans 3", "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif !default;
+$font-family-monospace:        "Source Code Pro", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace !default;
+
+$code-color:                   #004E8F !default;
+$code-block-bg:                #F0F6FB !default;
+$code-block-border-color:      #D7E3EC !default;
+$code-block-font-size:         0.8em !default;
+
+$surface:                      #FFFFFF !default;
+$surface-alt:                  #F0F6FB !default;
+$border-color:                 #D7E3EC !default;
+
+$selection-background-color:   #006AB3 !default;
+$selection-color:              #FFFFFF !default;
+
+/*-- scss:rules --*/
+
+// ---- Slide surface & typography -------------------------------------------
+
+.reveal {
+  color: $body-color;
+
+  .slides section,
+  .slides section > section {
+    line-height: $presentation-line-height;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: $presentation-heading-color;
+    font-family: $presentation-heading-font;
+    font-weight: $presentation-heading-font-weight;
+    line-height: $presentation-heading-line-height;
+    letter-spacing: $presentation-heading-letter-spacing;
+    text-transform: $presentation-heading-text-transform;
+    text-shadow: none;
+    margin-bottom: 0.45em;
+  }
+}
+
+// ---- Links ----------------------------------------------------------------
+
+.reveal .slides a {
+  color: $link-color;
+  text-decoration: none;
+  border-bottom: 2px solid rgba($link-color, 0.35);
+  transition: border-color 120ms ease;
+}
+
+.reveal .slides a:hover {
+  color: $link-color-hover;
+  border-bottom-color: $link-color-hover;
+}
+
+// ---- Title slide ----------------------------------------------------------
+// The title slide is themed as a deep-navy HHU-blue canvas with white
+// text. The navy background is applied by reveal.js via the
+// `title-slide-attributes` in `_extension.yml` (`data-background-color`
+// with a `data-background-gradient`); the rules below style its content.
+.reveal #title-slide,
+.reveal .quarto-title-block {
+  text-align: center;
+  color: #FFFFFF;
+
+  h1.title {
+    color: #FFFFFF;
+    font-size: 1.55em;
+    margin-bottom: 0.35em;
+  }
+
+  // Brand-blue accent rule under the title.
+  h1.title::after {
+    content: "";
+    display: block;
+    width: 84px;
+    height: 4px;
+    margin: 0.45em auto 0;
+    border-radius: 2px;
+    background: $hhu-blue;
+  }
+
+  .subtitle,
+  p.subtitle {
+    color: rgba(#FFFFFF, 0.85);
+    font-style: italic;
+    font-weight: 400;
+    margin-bottom: 1.4em;
+  }
+
+  .quarto-title-authors {
+    margin-top: 1.2em;
+  }
+
+  .quarto-title-author-name {
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+
+  .date,
+  .quarto-title-author-email {
+    color: rgba(#FFFFFF, 0.75);
+    font-size: 0.8em;
+  }
+}
+
+// ---- Logo ----------------------------------------------------------------
+// Quarto places the `logo:` image as `<img class="slide-logo">`, fixed in
+// the bottom-right corner of every slide. A white chip keeps the brand-blue
+// logo visible on the dark title slide (on light slides the chip is
+// invisible against the white surface).
+.reveal .slide-logo {
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+// ---- Code — inline & blocks -----------------------------------------------
+
+.reveal :not(pre) > code {
+  color: $code-color;
+  background: $surface-alt;
+  padding: 0.08em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.reveal pre {
+  box-shadow: none;
+}
+
+.reveal div.sourceCode,
+.reveal pre.sourceCode {
+  background: $code-block-bg;
+  border: 1px solid $code-block-border-color;
+  border-radius: 6px;
+}
+
+.reveal pre code {
+  background: transparent;
+  border: 0;
+  padding: 0.7em 0.9em;
+  max-height: 520px;
+  font-size: $code-block-font-size;
+  line-height: 1.45;
+}
+
+// ---- Blockquote -----------------------------------------------------------
+
+.reveal blockquote {
+  background: $surface-alt;
+  border-left: 4px solid $hhu-blue;
+  padding: 0.6em 1em;
+  color: $hhu-ink;
+  font-style: italic;
+  box-shadow: none;
+  width: auto;
+  border-radius: 0 6px 6px 0;
+}
+
+// ---- Tables ---------------------------------------------------------------
+
+.reveal table {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+  font-size: 0.9em;
+
+  th, td {
+    padding: 0.4em 0.8em;
+    border-bottom: 1px solid $border-color;
+  }
+
+  th {
+    color: $hhu-blue-dark;
+    font-weight: 600;
+    border-bottom: 2px solid $hhu-blue;
+  }
+}
+
+// ---- Lists ----------------------------------------------------------------
+
+.reveal ul,
+.reveal ol {
+  display: block;
+}
+
+.reveal li {
+  margin-bottom: 0.3em;
+}
+
+.reveal li::marker {
+  color: $hhu-blue;
+}
+
+// ---- Horizontal rule ------------------------------------------------------
+
+.reveal hr {
+  border: 0;
+  border-top: 1px solid $border-color;
+  margin: 1em 0;
+}
+
+// ---- UI chrome ------------------------------------------------------------
+
+.reveal .progress {
+  color: $hhu-blue;
+  background: rgba($hhu-border, 0.4);
+  height: 3px;
+}
+
+.reveal .progress span {
+  background: $hhu-blue;
+}
+
+.reveal .controls {
+  color: $hhu-blue-dark;
+}
+
+.reveal .slide-number,
+.reveal .slide-number a {
+  color: $hhu-muted;
+  background: transparent;
+  font-family: $font-family-monospace;
+  font-size: 0.7em;
+  text-decoration: none;
+  border: none;
+  opacity: 0.75;
+}
+
+.reveal .footer {
+  color: $hhu-muted;
+  font-size: 0.65em;
+  letter-spacing: 0.02em;
+}
+
+// ---- Callouts -------------------------------------------------------------
+
+.reveal div.callout {
+  border-radius: 6px;
+  border: 1px solid $border-color;
+  background: $surface-alt;
+  box-shadow: none;
+
+  .callout-title {
+    font-weight: 600;
+    color: $hhu-blue-dark;
+  }
+}
