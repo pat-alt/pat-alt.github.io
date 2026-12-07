@@ -1,10 +1,11 @@
 ---
-title: "Models that know what they don't know — and explain themselves" # TODO: refine final wording
-subtitle: "Research presentation for the postdoc job interview at Heinrich Heine University Düsseldorf (HHU)" # TODO: refine final wording
+title: "Models that know what they don't know — and explain themselves"
+subtitle: "Research presentation for the postdoc job interview at Heinrich Heine University Düsseldorf (HHU)"
 author:
   - name: Patrick Altmeyer
     affiliation: Delft University of Technology
 draft: true
+bibliography: ../../../../bib.bib
 engine: julia
 execute:
   eval: false
@@ -18,159 +19,174 @@ format:
     transition: slide
 ---
 
-# Framing
-
-## Through-Line
-
-::: {.incremental}
-- **Models that know what they don't know — and explain themselves.**
-- One program, three movements: **counterfactuals → conformal / uncertainty → LLM trust**.
-- TODO: refine the one-line framing for this talk.
-:::
-
 ## Roadmap
 
 ::: {.incremental}
-1. **Deep dive**: ECCCo — faithful counterfactuals with finite-sample coverage guarantees (~12–14 min)
-2. **Where I'm taking this**: Counterfactual Training — holding the model accountable (~6 min)
-3. **Forward pitch**: trustworthy integration of LLMs in task-oriented dialogue (~7 min)
-4. **Close**: summary, selected contributions, Q&A
+- **Part 1 — Existing research**: models that know what they don't know, and explain themselves.
+- Deep dive: **ECCCo** — faithful counterfactuals with finite-sample coverage guarantees (AAAI 2024).
+- Paradigm shift: **Counterfactual Training** — hold the model accountable (SaTML 2026).
+- Bridge: **CICC** — conformal intent classification (NAACL Findings 2024).
+- **Part 2 — Forward**: trustworthy LLMs in task-oriented dialogue.
 :::
 
-# Deep Dive: ECCCo
+# Faithful explanations
 
-## What is ECCCo?
+## Plausibility at all cost?
 
-> **ECCCo**: *Energy-Constrained Conformal Counterfactuals* — faithful model explanations through energy-constrained conformal counterfactuals [@altmeyer2024faithful].
+All of these counterfactuals are valid explanations for the model's prediction.
 
-::: {.incremental}
-- Conformal prediction → **energy-constrained counterfactuals** with **finite-sample coverage guarantees**.
-- The methodological centerpiece of the program.
-- arXiv 2312.10648 · AAAI 2024.
+> Pick your poison ...
+
+![Turning a 9 into a 7: Counterfactual explanations for an image classifier produced using *Wachter* [@wachter2017counterfactual], *Schut* [@schut2021generating] and *REVISE* [@joshi2019realistic].](www/mnist_motivation.png){#fig-cf-example width="75%"}
+
+## Faithful First, Plausible Second
+
+Counterfactuals as plausible as the model permits^[{{< fa scroll >}} @altmeyer2023faithful @ AAAI 2024. [[blog]](/blog/posts/eccco/index.qmd)].
+
+::: {.columns}
+::: {.column width="50%"}
+![KDE for training data.](www/density_true.png){#fig-dens-true width=70%}
+:::
+::: {.column width="50%"}
+![KDE for model posterior.](www/density_model.png){#fig-dens-mod width=70%}
+:::
 :::
 
-## Motivation: Faithful First, Plausible Second
+## ECCCo {.nostretch .smaller}
 
-::: {.incremental}
-- Counterfactual explanations should be **faithful to the model** before they are plausible to a human.
-- Standard methods often optimise plausibility at the expense of faithfulness.
-- TODO: add motivating figure / example.
+::::{.columns}::::
+:::{.column width='30%'}
+::: {.callout-tip appearance="minimal"}
+
+## Key Idea
+
+Use the hybrid objective of joint energy models (JEM) and a model-agnostic penalty for predictive uncertainty: Energy-Constrained ($\mathcal{E}_{\theta}$) Conformal ($\Omega$) Counterfactuals (*ECCCo*).
+
+:::
+:::
+:::{.column width='70%'}
+
+*ECCCo* objective^[We leverage ideas from @grathwohl2020your and @stutz2022learning.]:
+
+$$
+
+\begin{aligned}
+& \min_{\mathbf{Z}^\prime \in \mathcal{Z}^L} \{  {L_{\text{clf}}(f(\mathbf{Z}^\prime);M_{\theta},\mathbf{y}^+)}+ \lambda_1 {\text{cost}(f(\mathbf{Z}^\prime)) } \\
+&+ \lambda_2 \mathcal{E}_{\theta}(f(\mathbf{Z}^\prime)|\mathbf{y}^+) + \lambda_3 \Omega(C_{\theta}(f(\mathbf{Z}^\prime);\alpha)) \}
+\end{aligned}
+$$
+
+![Gradient fields and counterfactual paths for different generators.](www/poc_gradient_fields.png){#fig-poc-gradient-fields width="75%" fig-align="center"}
+
+:::
+::::
+
+## Faithful Counterfactuals
+
+::::{.columns}::::
+:::{.column width='30%'}
+![Turning a 9 into a 7. *ECCCo* applied to MLP (a), Ensemble (b), JEM (c), JEM Ensemble (d).](www/mnist_eccco.png){#fig-mnist-eccco width="75%"}
+:::
+:::{.column width='70%'}
+{{< fa key >}} **Insight**: faithfulness facilitates
+
+- model quality checks (@fig-mnist-eccco).
+- state-of-the-art plausibility (@fig-mnist-benchmark).
+
+![Results for different generators (from 3 to 5).](www/mnist_benchmark.png){#fig-mnist-benchmark width="100%"}
+:::
+::::
+
+# Holding the model accountable
+
+## Counterfactual Training
+
+First, [*Tweaking Inputs*]{style="color: purple;"}^[Generate faithful explanations using *ECCCo* objective [@altmeyer2024faithful].]:
+
+$$
+
+\begin{aligned}
+\mathbf{x}_{t+1} &= \mathbf{x}_t - \nabla_{\textcolor{purple}{\mathbf{x}}} \{  {ECCCo(M_{\textcolor{orange}{\theta^*}}(\mathbf{x}),\mathbf{y^{\textcolor{purple}{+}} })} \} \\
+\textcolor{purple}{\mathbf{x}^*}&=\mathbf{x}_T
+\end{aligned}
+$$
+
+Then, [*Tweaking Parameters*]{style="color: orange;"}
+
+$$
+\begin{aligned}
+\theta_{t+1} &= \theta_t - \nabla_{\textcolor{orange}{\theta}} \{  {\text{yloss}(M_{\theta}(\mathbf{x}),\mathbf{y})} + \text{div}(\textcolor{purple}{\mathbf{x}^*},\mathbf{x}^+,y^+; \theta) \} \\
+\textcolor{orange}{\theta^*}&=\theta_T
+\end{aligned}
+$$
+
+:::{.incremental}
+1. Contrast faithful CE with data $\rightarrow$ **Explainability** $\uparrow$
+2. Feature mutability constraints $\rightarrow$ **Actionability** $\uparrow$[(holds provably under certain assumptions)]{style="font-size: 0.8em;"}
+3. Bonus: use nascent CE as AE $\rightarrow$ **Robustness** $\uparrow$
 :::
 
-## Method: Conformal Prediction
+![(a) conventional training, all mutable; (b) CT, all mutable; (c) conventional, *age* immutable; (d) CT, *age* immutable.](www/ct_poc.png){#fig-ecml width="90%"}
 
-::: {.incremental}
-- Conformal prediction converts model uncertainty into **calibrated prediction sets** with finite-sample coverage guarantees.
-- **Shared vocabulary with the uncertainty literature** — the same language used for calibrating belief states in dialogue systems.
-- TODO: add a schematic.
+## Counterfactual Training: Results
+
+::: {.columns}
+::: {.column width=50%}
+![**Plausibility**: Visual explanations (counterfactuals) for baseline (top row) vs CT (bottom).](www/mnist_ce.png){width=70%}
+:::
+::: {.column width=50%}
+![**Actionability**: Visual explanations (integrated gradients) as before. Five top and bottom rows immutable.](www/mnist_ig.png){width="60%"}
+:::
 :::
 
-## Method: Energy-Constrained Counterfactuals
+![Test accuracies on adversarially perturbed data with varying perturbation sizes.](www/ct_robustness.png){width=70%}
+
+## The Hard Numbers
+
+Extensive experiments and ablation studies on nine datasets--synthetic, tabular and vision--generating millions of counterfactuals:^[Facilitated by our [CounterfactualExplanations.jl](https://github.com/JuliaTrustworthyAI/CounterfactualExplanations.jl) [@altmeyer2023explaining] with multi-processing support and @DHPC2022.]
+
+1. **Plausibility** of CEs increases by up to 90%.
+2. **Actionability**: cost of reaching valid counterfactuals with protected features decreases by 19% on average.
+3. Models' adversarial **robustness** improves consistently.
+
+# Bridge
+
+## CICC: Uncertainty-Driven Clarification
+
+- **CICC** — *Conformal Intent Classification and Clarification for Fast and Accurate Intent Recognition* [@hengst2024conformal] (NAACL Findings 2024).
+- Calibrated, uncertainty-driven **clarification** instead of guessing — the same conformal vocabulary as ECCCo.
+- We already worked at the intersection of these methods and dialogue systems.
+
+# Forward
+
+## Trustworthy LLMs in Task-Oriented Dialogue
+
+Same program, next substrate — *models that know what they don't know, and explain themselves*.
 
 ::: {.incremental}
-- An energy-based view of the model gives a density over the input space.
-- ECCCo constrains the counterfactual search with the model's energy, yielding explanations that respect the model's learned distribution.
-- TODO: add method figure.
-:::
-
-## Results
-
-::: {.incremental}
-- Faithfulness facilitates **model quality checks**.
-- ECCCo achieves **state-of-the-art plausibility** without sacrificing fidelity.
-- TODO: add result figures.
-:::
-
-## Bridge: From Coverage to Dialogue
-
-- The same **conformal vocabulary** underlies calibration of belief states in dialogue systems.
-- This is the bridge to the forward pitch on uncertainty-aware dialogue.
-- TODO: make the bridge explicit with a concrete example.
-
-# Where I'm Taking This: Counterfactual Training
-
-## The Paradigm: Hold the Model Accountable
-
-- **Counterfactual Training** (SaTML 2026, arXiv 2601.16205) flips the responsibility:
-  - not: fix the **explainer** after the fact;
-  - but: hold the **model** accountable for its explanations.
-- TODO: refine the wording of the paradigm shift.
-
-## Verified Results
-
-- Verified improvements on benchmark tasks:
-  - **−90% implausibility**
-  - **+19% actionability**
-- Predictive performance does not suffer; robust performance improves.
-- TODO: add result figures.
-
-## Open Source: CounterfactualTraining.jl
-
-::: {.incremental}
-- Released as **CounterfactualTraining.jl**.
-- Part of the **Taija** (Trustworthy AI in Julia) ecosystem alongside CounterfactualExplanations.jl.
-- TODO: add link / badge.
-:::
-
-## Bridge: Same Paradigm, Next Substrate — LLMs
-
-- "Same paradigm, next substrate": hold **LLMs** accountable for their explanations, rather than bolting on a separate explainer.
-- TODO: refine the bridge sentence.
-
-# Forward Pitch: LLMs in Task-Oriented Dialogue
-
-## Conformal Intent Classification & Clarification
-
-- **Conformal Intent Classification and Clarification** [@hengst2024conformal] — fast and accurate intent recognition with calibrated, uncertainty-driven clarification.
-- I have already worked at the **exact intersection** of the lab's topic and my methods.
-- TODO: add a figure / short demo.
-
-## Calibrated Abstention, Explanation & Clarification
-
-::: {.incremental}
-- **When to consult a model**: abstain when uncertainty is high.
-- **When to validate its output**: conformal guarantees flag low-confidence predictions.
+- **When to consult**: abstain when uncertainty is high.
+- **When to trust the output**: calibrated prediction sets flag low-confidence predictions.
 - **When to clarify**: uncertainty-driven clarification instead of guessing.
-- TODO: refine the three questions for the dialogue setting.
 :::
 
 ## Fit with the Lamarr Project
 
-- Lamarr Fellow project: **trustworthy integration of LLMs in human-computer interactive systems** (with Prof. Milica Gašić, Dialog Systems & ML group).
-- My program — *models that know what they don't know, and explain themselves* — maps directly onto uncertainty-driven decisions in dialogue.
-- TODO: add concrete research questions for the project.
-
-# Close
+- Lamarr Fellow project at the Chair of Dialog Systems and ML (Prof. Milica Gašić, HHU): **trustworthy integration of LLMs in human–computer interactive systems**.
+- My program maps directly onto uncertainty-driven decisions in dialogue.
+- Concrete aims: calibrated abstention, explanation and clarification for LLMs — with a plausible evaluation design.
 
 ## Summary
 
 ::: {.incremental}
-- **Faithful, calibrated, accountable AI**:
-  - ECCCo: faithful counterfactuals with coverage guarantees.
-  - Counterfactual Training: models accountable for their explanations.
-  - Forward pitch: calibrated abstention / explanation / clarification for LLMs in dialogue.
+- **ECCCo**: faithful counterfactuals with finite-sample coverage guarantees (AAAI 2024).
+- **Counterfactual Training**: hold the model accountable for its explanations (SaTML 2026).
+- **CICC**: uncertainty-driven clarification — the bridge to dialogue.
+- **Forward**: calibrated abstention $\rightarrow$ explanation $\rightarrow$ clarification for trustworthy LLMs.
 :::
 
-## Selected Contributions (Context)
+Thank you — questions welcome.
 
-- ECCCo — Faithful Model Explanations through Energy-Constrained Conformal Counterfactuals (AAAI 2024) [@altmeyer2024faithful]
-- Counterfactual Training (SaTML 2026) [@altmeyer2025counterfactual]
-- Endogenous Macrodynamics in Algorithmic Recourse (SaTML 2023) [@altmeyer2023endogenous]
-- Position: Stop Making Unscientific AGI Performance Claims (ICML 2024) [@altmeyer2024position]
-- Survey of counterfactual explanations and algorithmic recourse (arXiv) — TODO: add citation key.
+## References {.scrollable .smaller}
 
-## Thank You / Q&A
-
-- Thank you — questions welcome.
-- TODO: add contact details / links.
-
-# References
-
-## References
-
-- Faithful Model Explanations through Energy-Constrained Conformal Counterfactuals [@altmeyer2024faithful]
-- Counterfactual Training: Teaching Models Plausible and Actionable Explanations [@altmeyer2025counterfactual]
-- Conformal Intent Classification and Clarification for Fast and Accurate Intent Recognition [@hengst2024conformal]
-- Endogenous Macrodynamics in Algorithmic Recourse [@altmeyer2023endogenous]
-- Position: Stop Making Unscientific AGI Performance Claims [@altmeyer2024position]
-- Counterfactual explanations survey (arXiv 2308.07198) [@key] — TODO: add bib key.
+::: {#refs}
+:::
