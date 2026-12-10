@@ -1,9 +1,8 @@
 ---
-title: "Models that know what they don't know — and explain themselves"
+title: "Counterfactual Explanations, Conformal Prediction and LLMs"
 subtitle: "Research presentation for the postdoc job interview at Heinrich Heine University Düsseldorf (HHU)"
 author:
   - name: Patrick Altmeyer
-    affiliation: Delft University of Technology
 draft: true
 bibliography: ../../../../bib.bib
 engine: julia
@@ -22,18 +21,18 @@ format:
 ## Roadmap
 
 ::: {.incremental}
-- **Part 1 — Existing research**: models that know what they don't know, and explain themselves.
-- Deep dive: **ECCCo** — faithful counterfactuals with finite-sample coverage guarantees (AAAI 2024).
-- Paradigm shift: **Counterfactual Training** — hold the model accountable (SaTML 2026).
-- Bridge: **CICC** — conformal intent classification (NAACL Findings 2024).
-- **Part 2 — Forward**: trustworthy LLMs in task-oriented dialogue.
+- **Part 1** (PhD research): holding opaque AI models accountable.
+	- **ECCCo**: faithful counterfactuals with finite-sample coverage guarantees (AAAI 2024).
+	- **Counterfactual Training**: hold the model accountable (SaTML 2026).
+	- Bridge: conformal intent classification (NAACL Findings 2024).
+- **Part 2** (forward): trustworthy LLMs in task-oriented dialogue.
 :::
 
 # Faithful explanations
 
 ## Plausibility at all cost?
 
-All of these counterfactuals are valid explanations for the model's prediction.
+All of these explanations are valid.
 
 > Pick your poison ...
 
@@ -52,7 +51,7 @@ Counterfactuals as plausible as the model permits^[{{< fa scroll >}} @altmeyer20
 :::
 :::
 
-## ECCCo {.nostretch .smaller}
+## ECCCo (AAAI 2024) {.nostretch .smaller}
 
 ::::{.columns}::::
 :::{.column width='30%'}
@@ -60,7 +59,15 @@ Counterfactuals as plausible as the model permits^[{{< fa scroll >}} @altmeyer20
 
 ## Key Idea
 
-Use the hybrid objective of joint energy models (JEM) and a model-agnostic penalty for predictive uncertainty: Energy-Constrained ($\mathcal{E}_{\theta}$) Conformal ($\Omega$) Counterfactuals (*ECCCo*).
+Hybrid objective of joint energy models (JEM) + conformal set size penalty.
+
+:::
+
+::: {.callout-note appearance="minimal"}
+
+## Software
+
+FOSS implementation in Taija's [CoutnerfactualExplanations.jl](https://github.com/JuliaTrustworthyAI/CounterfactualExplanations.jl) and [ConformalPrediction.jl](https://github.com/JuliaTrustworthyAI/ConformalPrediction.jl).
 
 :::
 :::
@@ -69,7 +76,6 @@ Use the hybrid objective of joint energy models (JEM) and a model-agnostic penal
 *ECCCo* objective^[We leverage ideas from @grathwohl2020your and @stutz2022learning.]:
 
 $$
-
 \begin{aligned}
 & \min_{\mathbf{Z}^\prime \in \mathcal{Z}^L} \{  {L_{\text{clf}}(f(\mathbf{Z}^\prime);M_{\theta},\mathbf{y}^+)}+ \lambda_1 {\text{cost}(f(\mathbf{Z}^\prime)) } \\
 &+ \lambda_2 \mathcal{E}_{\theta}(f(\mathbf{Z}^\prime)|\mathbf{y}^+) + \lambda_3 \Omega(C_{\theta}(f(\mathbf{Z}^\prime);\alpha)) \}
@@ -97,18 +103,16 @@ $$
 :::
 ::::
 
-# Holding the model accountable
+## Counterfactual Training (SaTML '26) {auto-animate=true}
 
-## Counterfactual Training
 
-First, [*Tweaking Inputs*]{style="color: purple;"}^[Generate faithful explanations using *ECCCo* objective [@altmeyer2024faithful].]:
+First, [*Tweaking Inputs*]{style="color: purple;"}^[Generate faithful explanations using *ECCCo* objective [@altmeyer2024faithful].]
 
 $$
-
 \begin{aligned}
 \mathbf{x}_{t+1} &= \mathbf{x}_t - \nabla_{\textcolor{purple}{\mathbf{x}}} \{  {ECCCo(M_{\textcolor{orange}{\theta^*}}(\mathbf{x}),\mathbf{y^{\textcolor{purple}{+}} })} \} \\
 \textcolor{purple}{\mathbf{x}^*}&=\mathbf{x}_T
-\end{aligned}
+\end{aligned} 
 $$
 
 Then, [*Tweaking Parameters*]{style="color: orange;"}
@@ -117,8 +121,10 @@ $$
 \begin{aligned}
 \theta_{t+1} &= \theta_t - \nabla_{\textcolor{orange}{\theta}} \{  {\text{yloss}(M_{\theta}(\mathbf{x}),\mathbf{y})} + \text{div}(\textcolor{purple}{\mathbf{x}^*},\mathbf{x}^+,y^+; \theta) \} \\
 \textcolor{orange}{\theta^*}&=\theta_T
-\end{aligned}
+\end{aligned} 
 $$
+
+## Counterfactual Training (SaTML '26) {auto-animate=true}
 
 :::{.incremental}
 1. Contrast faithful CE with data $\rightarrow$ **Explainability** $\uparrow$
@@ -126,7 +132,9 @@ $$
 3. Bonus: use nascent CE as AE $\rightarrow$ **Robustness** $\uparrow$
 :::
 
-![(a) conventional training, all mutable; (b) CT, all mutable; (c) conventional, *age* immutable; (d) CT, *age* immutable.](www/ct_poc.png){#fig-ecml width="90%"}
+. . .
+
+![(a) conventional training, all mutable; (b) CT, all mutable; (c) conventional, *age* immutable; (d) CT, *age* immutable.](/www/images/ct_poc.png){#fig-ecml width="90%"}
 
 ## Counterfactual Training: Results
 
@@ -140,14 +148,6 @@ $$
 :::
 
 ![Test accuracies on adversarially perturbed data with varying perturbation sizes.](www/ct_robustness.png){width=70%}
-
-## The Hard Numbers
-
-Extensive experiments and ablation studies on nine datasets--synthetic, tabular and vision--generating millions of counterfactuals:^[Facilitated by our [CounterfactualExplanations.jl](https://github.com/JuliaTrustworthyAI/CounterfactualExplanations.jl) [@altmeyer2023explaining] with multi-processing support and @DHPC2022.]
-
-1. **Plausibility** of CEs increases by up to 90%.
-2. **Actionability**: cost of reaching valid counterfactuals with protected features decreases by 19% on average.
-3. Models' adversarial **robustness** improves consistently.
 
 # Bridge
 
