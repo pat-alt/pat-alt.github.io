@@ -2,7 +2,7 @@
 title: "Counterfactual Explanations, Conformal Prediction and LLMs"
 subtitle: "Research presentation for the postdoc job interview at Heinrich Heine University Düsseldorf (HHU)"
 author:
-  - name: Patrick Altmeyer
+  - name: Dr. Patrick Altmeyer
 draft: true
 bibliography: ../../../../bib.bib
 engine: julia
@@ -18,14 +18,14 @@ format:
     transition: slide
 ---
 
-## Roadmap
+## Agenda
 
 ::: {.incremental}
 - **Part 1** (PhD research): holding opaque AI models accountable.
 	- **ECCCo**: faithful counterfactuals with finite-sample coverage guarantees (AAAI 2024).
-	- **Counterfactual Training**: hold the model accountable (SaTML 2026).
-	- Bridge: conformal intent classification (NAACL Findings 2024).
-- **Part 2** (forward): trustworthy LLMs in task-oriented dialogue.
+	- **Counterfactual training** (SaTML 2026).
+	- **Conformal** intent classification (NAACL Findings 2024).
+- **Part 2** (research ideas): trustworthy LLMs in task-oriented dialogue.
 :::
 
 # Faithful explanations
@@ -126,13 +126,9 @@ $$
 
 ## Counterfactual Training (SaTML '26) {auto-animate=true}
 
-:::{.incremental}
 1. Contrast faithful CE with data $\rightarrow$ **Explainability** $\uparrow$
-2. Feature mutability constraints $\rightarrow$ **Actionability** $\uparrow$[(holds provably under certain assumptions)]{style="font-size: 0.8em;"}
+2. Feature mutability constraints $\rightarrow$ **Actionability** $\uparrow$
 3. Bonus: use nascent CE as AE $\rightarrow$ **Robustness** $\uparrow$
-:::
-
-. . .
 
 ![(a) conventional training, all mutable; (b) CT, all mutable; (c) conventional, *age* immutable; (d) CT, *age* immutable.](/www/images/ct_poc.png){#fig-ecml width="90%"}
 
@@ -140,34 +136,37 @@ $$
 
 ::: {.columns}
 ::: {.column width=50%}
-![**Plausibility**: Visual explanations (counterfactuals) for baseline (top row) vs CT (bottom).](www/mnist_ce.png){width=70%}
+![**Plausibility**: CT generates more plausible counterfactuals.](www/mnist_ce.png){width=60%}
 :::
 ::: {.column width=50%}
-![**Actionability**: Visual explanations (integrated gradients) as before. Five top and bottom rows immutable.](www/mnist_ig.png){width="60%"}
+![**Actionability**: CT learns mutability constraints.](www/mnist_ig.png){width="60%"}
 :::
 :::
 
-![Test accuracies on adversarially perturbed data with varying perturbation sizes.](www/ct_robustness.png){width=70%}
+![Test accuracies on adversarially perturbed data with varying perturbation sizes.](www/ct_robustness.png){width=60%}
 
-# Bridge
+## Conformal Intent Classification {.smaller}
 
-## CICC: Uncertainty-Driven Clarification
+> "Conformal prediction is a user-friendly paradigm for creating statistically rigorous uncertainty sets [for opaque AI models]"
+> -- @angelopoulos2022uncertainty
 
-- **CICC** — *Conformal Intent Classification and Clarification for Fast and Accurate Intent Recognition* [@hengst2024conformal] (NAACL Findings 2024).
-- Calibrated, uncertainty-driven **clarification** instead of guessing — the same conformal vocabulary as ECCCo.
-- We already worked at the intersection of these methods and dialogue systems.
+![The conformal intent classification and clarification interaction loop [@hengst2024conformal] (*co-author*).](/www/images/cicc.png){width="70%"}
 
-# Forward
+# Research ideas
 
 ## Trustworthy LLMs in Task-Oriented Dialogue
 
-Same program, next substrate — *models that know what they don't know, and explain themselves*.
+- Toolkits that may not be applicable to LLMs, are applicable to smaller, distilled models.
+- Harnesses and agentic pipelines involve tasks (e.g. judgement gates) that can be delegated to nimble models.
+- These models can act as a bridge between LLMs and users.
 
-::: {.incremental}
-- **When to consult**: abstain when uncertainty is high.
-- **When to trust the output**: calibrated prediction sets flag low-confidence predictions.
-- **When to clarify**: uncertainty-driven clarification instead of guessing.
-:::
+## Example Use Cases
+
+- Distill a SOTA 'system one' model into an ensemble of ModernBERT models
+	- Epistemic uncertainty quantification
+	- Explainability through integrated gradients
+- Ensure agents [abide](https://github.com/coldteadotai/abide) AGENTS.md: [Rust project](https://github.com/pat-alt/Kontrolleur) that goes beyond linting--"was this rule violated?"
+- Ensure agents know when to ask user: CICC *directly* applicable.
 
 ## Fit with the Lamarr Project
 
@@ -183,8 +182,6 @@ Same program, next substrate — *models that know what they don't know, and exp
 - **CICC**: uncertainty-driven clarification — the bridge to dialogue.
 - **Forward**: calibrated abstention $\rightarrow$ explanation $\rightarrow$ clarification for trustworthy LLMs.
 :::
-
-Thank you — questions welcome.
 
 ## References {.scrollable .smaller}
 
