@@ -1,0 +1,189 @@
+---
+title: "Counterfactual Explanations, Conformal Prediction and LLMs"
+subtitle: "Research presentation at Heinrich Heine University Düsseldorf (HHU)"
+author:
+  - name: Dr. Patrick Altmeyer
+draft: true
+bibliography: ../../../../bib.bib
+engine: julia
+execute:
+  eval: false
+  echo: false
+# NOTE: format hhu-revealjs is provided by the quarto-hhu extension (vendored in _extensions/hhu).
+format:
+  hhu-revealjs:
+    self-contained: true
+    slide-number: true
+    preview-links: auto
+    transition: slide
+---
+
+## Agenda
+
+::: {.incremental}
+- **Part 1** (PhD research): holding opaque AI models accountable.
+	- **ECCCo**: faithful counterfactuals with finite-sample coverage guarantees (AAAI 2024).
+	- **Counterfactual training** (SaTML 2026).
+	- **Conformal** intent classification (NAACL Findings 2024).
+- **Part 2** (research ideas): trustworthy LLMs in task-oriented dialogue.
+:::
+
+# Faithful explanations
+
+## Plausibility at all cost?
+
+All of these explanations are valid.
+
+> Pick your poison ...
+
+![Turning a 9 into a 7: Counterfactual explanations for an image classifier produced using *Wachter* [@wachter2017counterfactual], *Schut* [@schut2021generating] and *REVISE* [@joshi2019realistic].](www/mnist_motivation.png){#fig-cf-example width="75%"}
+
+## Faithful First, Plausible Second
+
+Counterfactuals as plausible as the model permits^[{{< fa scroll >}} @altmeyer2023faithful @ AAAI 2024. [[blog]](/blog/posts/eccco/index.qmd)].
+
+::: {.columns}
+::: {.column width="50%"}
+![KDE for training data.](www/density_true.png){#fig-dens-true width=70%}
+:::
+::: {.column width="50%"}
+![KDE for model posterior.](www/density_model.png){#fig-dens-mod width=70%}
+:::
+:::
+
+## ECCCo (AAAI 2024) {.nostretch .smaller}
+
+::::{.columns}::::
+:::{.column width='30%'}
+::: {.callout-tip appearance="minimal"}
+
+## Key Idea
+
+Hybrid objective of joint energy models (JEM) + conformal set size penalty.
+
+:::
+
+::: {.callout-note appearance="minimal"}
+
+## Software
+
+FOSS implementation in Taija's [CoutnerfactualExplanations.jl](https://github.com/JuliaTrustworthyAI/CounterfactualExplanations.jl) and [ConformalPrediction.jl](https://github.com/JuliaTrustworthyAI/ConformalPrediction.jl).
+
+:::
+:::
+:::{.column width='70%'}
+
+*ECCCo* objective^[We leverage ideas from @grathwohl2020your and @stutz2022learning.]:
+
+$$
+\begin{aligned}
+& \min_{\mathbf{Z}^\prime \in \mathcal{Z}^L} \{  {L_{\text{clf}}(f(\mathbf{Z}^\prime);M_{\theta},\mathbf{y}^+)}+ \lambda_1 {\text{cost}(f(\mathbf{Z}^\prime)) } \\
+&+ \lambda_2 \mathcal{E}_{\theta}(f(\mathbf{Z}^\prime)|\mathbf{y}^+) + \lambda_3 \Omega(C_{\theta}(f(\mathbf{Z}^\prime);\alpha)) \}
+\end{aligned}
+$$
+
+![Gradient fields and counterfactual paths for different generators.](www/poc_gradient_fields.png){#fig-poc-gradient-fields width="75%" fig-align="center"}
+
+:::
+::::
+
+## Faithful Counterfactuals
+
+::::{.columns}::::
+:::{.column width='30%'}
+![Turning a 9 into a 7. *ECCCo* applied to MLP (a), Ensemble (b), JEM (c), JEM Ensemble (d).](www/mnist_eccco.png){#fig-mnist-eccco width="75%"}
+:::
+:::{.column width='70%'}
+{{< fa key >}} **Insight**: faithfulness facilitates
+
+- model quality checks (@fig-mnist-eccco).
+- state-of-the-art plausibility (@fig-mnist-benchmark).
+
+![Results for different generators (from 3 to 5).](www/mnist_benchmark.png){#fig-mnist-benchmark width="100%"}
+:::
+::::
+
+## Counterfactual Training (SaTML '26) {auto-animate=true}
+
+
+First, [*Tweaking Inputs*]{style="color: purple;"}^[Generate faithful explanations using *ECCCo* objective [@altmeyer2024faithful].]
+
+$$
+\begin{aligned}
+\mathbf{x}_{t+1} &= \mathbf{x}_t - \nabla_{\textcolor{purple}{\mathbf{x}}} \{  {ECCCo(M_{\textcolor{orange}{\theta^*}}(\mathbf{x}),\mathbf{y^{\textcolor{purple}{+}} })} \} \\
+\textcolor{purple}{\mathbf{x}^*}&=\mathbf{x}_T
+\end{aligned} 
+$$
+
+Then, [*Tweaking Parameters*]{style="color: orange;"}
+
+$$
+\begin{aligned}
+\theta_{t+1} &= \theta_t - \nabla_{\textcolor{orange}{\theta}} \{  {\text{yloss}(M_{\theta}(\mathbf{x}),\mathbf{y})} + \text{div}(\textcolor{purple}{\mathbf{x}^*},\mathbf{x}^+,y^+; \theta) \} \\
+\textcolor{orange}{\theta^*}&=\theta_T
+\end{aligned} 
+$$
+
+## Counterfactual Training (SaTML '26) {auto-animate=true}
+
+1. Contrast faithful CE with data $\rightarrow$ **Explainability** $\uparrow$
+2. Feature mutability constraints $\rightarrow$ **Actionability** $\uparrow$
+3. Bonus: use nascent CE as AE $\rightarrow$ **Robustness** $\uparrow$
+
+![(a) conventional training, all mutable; (b) CT, all mutable; (c) conventional, *age* immutable; (d) CT, *age* immutable.](/www/images/ct_poc.png){#fig-ecml width="90%"}
+
+## Counterfactual Training: Results
+
+::: {.columns}
+::: {.column width=50%}
+![**Plausibility**: CT generates more plausible counterfactuals.](www/mnist_ce.png){width=60%}
+:::
+::: {.column width=50%}
+![**Actionability**: CT learns mutability constraints.](www/mnist_ig.png){width="60%"}
+:::
+:::
+
+![Test accuracies on adversarially perturbed data with varying perturbation sizes.](www/ct_robustness.png){width=60%}
+
+## Conformal Intent Classification {.smaller}
+
+> "Conformal prediction is a user-friendly paradigm for creating statistically rigorous uncertainty sets [for opaque AI models]"
+> -- @angelopoulos2022uncertainty
+
+![The conformal intent classification and clarification interaction loop [@hengst2024conformal] (*co-author*).](/www/images/cicc.png){width="70%"}
+
+# Research ideas
+
+## Trustworthy LLMs in Task-Oriented Dialogue
+
+- Toolkits that may not be applicable to LLMs, are applicable to smaller, distilled models.
+- Harnesses and agentic pipelines involve tasks (e.g. judgement gates) that can be delegated to nimble models.
+- These models can act as a bridge between LLMs and users.
+
+## Example Use Cases
+
+- Distill a SOTA 'system one' model into an ensemble of ModernBERT models
+	- Epistemic uncertainty quantification
+	- Explainability through integrated gradients
+- Ensure agents [abide](https://github.com/coldteadotai/abide) AGENTS.md: [Rust project](https://github.com/pat-alt/Kontrolleur) that goes beyond linting--"was this rule violated?"
+- Ensure agents know when to ask user: CICC *directly* applicable.
+
+## Fit with the Lamarr Project
+
+- Lamarr Fellow project at the Chair of Dialog Systems and ML (Prof. Milica Gašić, HHU): **trustworthy integration of LLMs in human–computer interactive systems**.
+- My research experience maps directly onto uncertainty-driven decisions in dialogue.
+- Concrete aims: calibrated abstention, explanation and clarification for LLMs and nimble helpers. 
+
+## Summary
+
+::: {.incremental}
+- **ECCCo**: explanations should be faithful first, plausible second (AAAI 2024).
+- **Counterfactual Training**: hold the model accountable for plausible explanations (SaTML 2026).
+- **CICC**: uncertainty-driven clarification.
+- **Forward**: calibrated abstention $\rightarrow$ explanation $\rightarrow$ clarification for trustworthy LLMs.
+:::
+
+## References {.scrollable .smaller}
+
+::: {#refs}
+:::
